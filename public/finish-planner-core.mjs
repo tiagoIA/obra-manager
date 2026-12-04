@@ -78,7 +78,7 @@ export function analyze(plan){
    }
    const ceiling=b.slots.some(s=>['fan','light','smoke'].includes(s));
    if(r.type==='Outside'&&recepts.length&&b.location==='dry')issue(`${b.purpose}: confirm damp/wet location, WR device and suitable weatherproof enclosure.`, 'gfci',r.name);
-   if(!b.plateIncluded&&!ceiling){const openings=b.slots.map(s=>s==='single'?'single round (match device diameter)':s==='duplex'?'duplex':s==='blank'?'blank':'decorator');const kind=b.location==='wet'?'Listed extra-duty weatherproof in-use cover — match box':b.location==='damp'?'Listed weatherproof cover for damp location — match box':b.mount==='fourSquare'?'Metal 4-inch square exposed-work finish cover':`${plan.color} ${b.slots.length}-gang wall plate`;const name=`${kind} — ${openings.sort().join(' + ')}`;
+   if(!b.plateIncluded&&!ceiling){const openings=b.slots.map(s=>s==='single'?'single round (match device diameter)':s==='duplex'?'duplex':s==='blank'?'blank':'decorator');const kind=b.location==='wet'?'Listed extra-duty weatherproof in-use cover — match box':b.location==='damp'?'Listed weatherproof cover for damp location — match box':b.mount==='round'?'Listed round-box device mounting cover — match box':b.mount==='fourSquare'?'Metal 4-inch square exposed-work finish cover':`${plan.color} ${b.slots.length}-gang wall plate`;const name=`${kind} — ${openings.sort().join(' + ')}`;
     add('cover:'+name,name,count,r.name,'One cover per complete box layout','cover');
    }
    if(b.slots.includes('light')&&!b.driverIncluded)add('light:driver','Compatible light driver / power supply — match luminaire specification',count,r.name,'Driver not confirmed included','cover');
@@ -94,6 +94,7 @@ export function analyze(plan){
    else if(b.entry!=='integral'&&!b.entryIncluded)add('entry:'+b.entry,`${b.entry} listed connector — match cable/raceway, trade size and knockout`,count*num(b.entryCount),r.name,'One connector per recorded entry','bond');
    if(b.slots.includes('fan')&&b.mount==='round')checks.push({text:`${r.name}: a ceiling fan requires a fan-rated box; an exhaust fan uses its listed housing/mounting instructions.`,rule:'cover'});
   }
+  for(const e of r.extras||[])if(!clean(e.name)||!Number.isInteger(Number(e.qty))||Number(e.qty)<=0)issue('Complete each extra material name and whole quantity.','cover',r.name);
   for(const e of r.extras||[])if(clean(e.name)&&num(e.qty)>0)add('extra:'+clean(e.name),clean(e.name),num(e.qty),r.name,'Manually specified missing accessory','cover');
  }
  for(const c of plan.circuits){
@@ -110,7 +111,7 @@ export function analyze(plan){
   if(!c.existing){const spec=`${c.amps}A ${c.poles}-pole ${c.protection==='dual'?'dual-function AFCI/GFCI':c.protection==='gfci'?'GFCI':c.protection==='afci'?'AFCI':'thermal-magnetic / protection unresolved'} breaker — ${clean(c.approvedType)||'approved type pending'} — panel ${clean(c.panel)||'pending'}`;add('breaker:'+spec,spec,1,c.name,'One breaker per unique new circuit','ma-afci');}
  }
  if(!plan.coverageReviewed)issue('Confirm remaining scope: fixture parts, device terminations/connectors, blanks, supports, labels, wet-location covers, alarms and any custom items. V1 is not a complete inspection certification.','cover');
- const items=[...rows.values()].map(row=>{const available=num(plan.stock[row.key]);return {...row,available,buy:Math.max(0,row.qty-available)};});
+ const items=[...rows.values()].map(row=>{const raw=plan.stock[row.key];if(raw!==undefined&&(!Number.isInteger(Number(raw))||Number(raw)<0))issue('Available stock must be a nonnegative whole quantity: '+row.name,'cover');const available=num(raw);return {...row,available,buy:Math.max(0,row.qty-available)};});
  return {items,issues,checks,blocking:issues.filter(i=>i.blocking).length};
 }
 export function shoppingItems(plan){return analyze(plan).items.filter(i=>i.buy>0).map(i=>({name:i.name,qty:i.buy,unit:'ea',cat:i.cat,matId:null,bought:false,boughtAt:null,roomName:i.origins.join(', '),obs:`Needed: ${i.qty}; confirmed available: ${i.available}. ${i.reasons.join('; ')}. Rules: ${i.rules.join(', ')}. Finish Planner ${VERSION}.`}));}
