@@ -1,0 +1,41 @@
+name: Verify and publish finish planner
+on:
+  push:
+    branches: [feature/finish-planner-2026-12-04]
+    paths: [public/**, tests/*finish*, tests/shopping-drafts.cjs, scripts/*finish*, .github/workflows/finish_planner.yml]
+permissions:
+  contents: read
+concurrency:
+  group: obra-manager-hosting-publication
+  cancel-in-progress: false
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/finish-planner-core.mjs && node tests/shopping-drafts.cjs && node --experimental-vm-modules tests/suggestions-core.mjs
+      - run: npm install --no-save playwright@1.56.1
+      - name: Browser flows and existing shopping regression
+        run: |
+          mkdir -p shopping-test hosting-test
+          cp public/*.js tests/test-shopping.html shopping-test/
+          python3 -m http.server 8765 &
+          CHROME_PATH=/usr/bin/google-chrome node tests/finish-planner-browser.cjs
+          SHOPPING_BROWSER_CHANNEL=chrome node tests/test-shopping.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install google-auth requests
+      - run: python scripts/publish_finish.py
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finish-planner-validation
+          path: hosting-test/
+          retention-days: 7

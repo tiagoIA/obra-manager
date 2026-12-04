@@ -13,7 +13,7 @@ export function createDraftSaver({save,status=()=>{},local=()=>{},delay=500}){
    }catch(e){if(!pending)pending=job;blocked=true;status('Saved on this device · cloud save failed. Retry',e);}}})();
   try{await flight;}finally{flight=null;}
  }
- return {schedule(draft){local(draft);if(!draft.items?.length&&!draft.draftRevision&&!flight&&!pending)return;pending={draft};blocked=false;clearTimeout(timer);status('Saving draft…');timer=setTimeout(drain,delay);},
+ return {schedule(draft){local(draft);if(draft.mode!=='finish'&&!draft.items?.length&&!draft.draftRevision&&!flight&&!pending)return;pending={draft};blocked=false;clearTimeout(timer);status('Saving draft…');timer=setTimeout(drain,delay);},
   async flush(){clearTimeout(timer);blocked=false;await drain();if(blocked)throw Error('Draft is saved on this device, but could not sync. Retry before finishing.');},
   cancel(){clearTimeout(timer);pending=null;},get pending(){return !!pending;}};
 }

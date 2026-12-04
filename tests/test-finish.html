@@ -1,0 +1,7 @@
+<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#191b20;color:#eee;font-family:Arial"><button id="open">Finish list</button><script type="module">
+import {installFinishPlanner} from '../public/finish-planner.js';
+let cloud=JSON.parse(localStorage.getItem('cloud')||'{}');window.saved=[];window.notices=[];
+const host={userId:()=> 'test',projectId:()=> 'p',projects:()=>[{id:'p',name:'Fixture project'}],rooms:()=>[{id:'r',projectId:'p',name:'Bedroom'},{id:'k',projectId:'p',name:'Kitchen'}],tasks:()=>[{id:'t',roomId:'r',name:'Six receptacle points',qty:6}],list:id=>cloud[id],items:id=>[],notify:(...v)=>window.notices.push(v),openList:id=>window.opened=id,
+ saveDraft:async(id,payload,revision)=>{if(window.failSave)throw Error('offline');if(cloud[id]&&cloud[id].draftRevision!==revision)throw Error('conflict');cloud[id]={id,listType:'draft',draftPayload:JSON.parse(JSON.stringify(payload)),draftRevision:revision+1};localStorage.setItem('cloud',JSON.stringify(cloud));return {revision:revision+1};},saveList:async payload=>{window.saved.push(JSON.parse(JSON.stringify(payload)));cloud[payload.draftId]={id:payload.draftId,listType:'list'};localStorage.setItem('cloud',JSON.stringify(cloud));return payload.draftId;}};
+installFinishPlanner(host);document.getElementById('open').onclick=()=>window.finishPlanner.launch();window.ready=true;
+</script></body></html>

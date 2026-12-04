@@ -13159,9 +13159,12 @@ onAuthStateChanged(auth,user=>{if(!user)window.receiptReview?.close();});
 
 // Guided shopping integration: uses existing collections and authentication.
 import {writeBatch, runTransaction} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import {installGuidedShopping} from '/guided-shopping-v2.js?v=shopping-drafts-20261021';
-onAuthStateChanged(auth,user=>{if(!user){window.guidedShopping?.reset();document.getElementById('guided-shopping-dialog')?.remove();document.getElementById('purchase-suggestions-dialog')?.remove();}});
-installGuidedShopping({
+import {installFinishPlanner} from '/finish-planner.js?v=finish-1';
+import {installGuidedShopping} from '/guided-shopping-v2.js?v=finish-1';
+onAuthStateChanged(auth,user=>{if(!user){window.guidedShopping?.reset();window.finishPlanner?.reset();document.getElementById('guided-shopping-dialog')?.remove();document.getElementById('purchase-suggestions-dialog')?.remove();}});
+const finishShoppingHost={
+ rooms:()=>Object.values(rooms),
+ tasks:()=>Object.values(allTasks),
  userId:()=>auth.currentUser?.uid||null,
  projectId:()=>activePid,
  projects:()=>Object.values(projects),
@@ -13219,14 +13222,16 @@ installGuidedShopping({
   }
   return listRef.id;
  }
-});
+};
+installGuidedShopping(finishShoppingHost);
+installFinishPlanner(finishShoppingHost);
 
 // Expanded product catalog and purchasing documents use the same central material records.
 import {matchesMaterial} from '/product-search.js?v=material-variants-20261016';
 import {installProductLibrary} from '/product-library.js?v=material-variants-20261016';
 import {installCentralCatalog, materialSearchText, displayUnit, shoppingPhoto} from '/central-catalog-v1.js?v=refs20261022-purchase-suggestions-1';
-import {materialUses} from '/guided-shopping-v2.js?v=shopping-drafts-20261021';
-import {installShoppingView} from '/shopping-view-v3.js?v=shopping-drafts-20261021';
+import {materialUses} from '/guided-shopping-v2.js?v=finish-1';
+import {installShoppingView} from '/shopping-view-v3.js?v=finish-1';
 window.shoppingView=installShoppingView({
  data:()=>({lists:Object.values(shoppingLists).filter(l=>!['archivedDraft'].includes(l.listType)&&(l.listType!=='draft'||l.ownerUid===auth.currentUser?.uid)),items:Object.values(shoppingItems),materials:purchasingMaterials(),projects:Object.values(projects),rooms:Object.values(rooms)}),
  active:()=>activeShopListId,setActive:id=>{activeShopListId=id;},create:()=>window.guidedShopping.launch(),quick:()=>window.openNewShopList(),
