@@ -13159,7 +13159,7 @@ onAuthStateChanged(auth,user=>{if(!user)window.receiptReview?.close();});
 
 // Guided shopping integration: uses existing collections and authentication.
 import {writeBatch, runTransaction} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import {installFinishPlanner} from '/finish-planner.js?v=finish-1';
+import {installFinishPlanner} from '/finish-planner.js?v=finish-2';
 import {installGuidedShopping} from '/guided-shopping-v2.js?v=finish-1';
 onAuthStateChanged(auth,user=>{if(!user){window.guidedShopping?.reset();window.finishPlanner?.reset();document.getElementById('guided-shopping-dialog')?.remove();document.getElementById('purchase-suggestions-dialog')?.remove();}});
 const finishShoppingHost={

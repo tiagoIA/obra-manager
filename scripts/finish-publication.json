@@ -1,17 +1,19 @@
 {
-  "baseline_sha256": "3ff2d3dc0e165ccea7f13a165a722c83779c8b9f4f076b82110e9b3c7f1eb60e",
+  "baseline_sha256": "c288ae50ae072b73ad30ce6fc211e751834a4dfc358afb24eaf3be7f4d1deabd",
   "baseline_files": {
-    "app.html": "3ff2d3dc0e165ccea7f13a165a722c83779c8b9f4f076b82110e9b3c7f1eb60e",
-    "guided-shopping-v2.js": "7b49a309ae61cc5241e95ad0d128f3cdabbbcfb9fc8b5392185d726222304650",
-    "shopping-drafts.js": "4722ce9e998a66e6d6a12ccbd42676b5befed928915d28d279e62ca57affb19f",
-    "shopping-view-v3.js": "6c393dac2d350af1ca5fe3614aa6ad5349bd734f53e509cf670da261a6375e58"
-  },
-  "files": {
     "app.html": "c288ae50ae072b73ad30ce6fc211e751834a4dfc358afb24eaf3be7f4d1deabd",
     "guided-shopping-v2.js": "ef2341df058a5d221ceb7f05a6f3d45909fb4ca2a8abbe50bb9c8e301bc0c331",
     "shopping-drafts.js": "fdae425d047ad994d4c44ac1d299ab1b424ca9d7e82ee7e3cf0e401c04aa51bf",
     "shopping-view-v3.js": "8e9dccbaf3720bef8a013f35515da1b04eb7947db981b633e8a770f0503ca848",
     "finish-planner.js": "332538872f1af0b5d0fae3db3097f634192dfa1db0cf03300f100ecd8667fe51",
+    "finish-planner-core.mjs": "7b0976f4a6f9aa23467fc319e70bc29f47708947baea523148d75643842391ad"
+  },
+  "files": {
+    "app.html": "d0bb46aefb740bcdef62cf3e7c40437b706d79a627eff36e9bc00304fd9447a2",
+    "guided-shopping-v2.js": "ef2341df058a5d221ceb7f05a6f3d45909fb4ca2a8abbe50bb9c8e301bc0c331",
+    "shopping-drafts.js": "fdae425d047ad994d4c44ac1d299ab1b424ca9d7e82ee7e3cf0e401c04aa51bf",
+    "shopping-view-v3.js": "8e9dccbaf3720bef8a013f35515da1b04eb7947db981b633e8a770f0503ca848",
+    "finish-planner.js": "a3728bd06639dcf72cf592634d1b2ea8c639deb5e0aeceeddf22c885be0a4e93",
     "finish-planner-core.mjs": "7b0976f4a6f9aa23467fc319e70bc29f47708947baea523148d75643842391ad"
   },
   "review_only": false
