@@ -20,6 +20,11 @@ export const RULES=[
 export const DEVICES={duplex:'Duplex receptacle',single:'Single round receptacle',gfci:'GFCI duplex receptacle',switch:'Single-pole paddle switch',threeway:'Three-way paddle switch',dimmer:'LED-compatible dimmer',blank:'Blank position',light:'Luminaire / recessed light',fan:'Exhaust fan',smoke:'Smoke / CO alarm'};
 export const PURPOSES=['General','Countertop','Refrigerator','Dishwasher','Disposal','Microwave','Washer','Dryer','Pump','Lighting','Fan','Smoke / CO'];
 export const ROOM_TYPES=['Kitchen','Bedroom','Bathroom','Living Room','Laundry','Hallway','Basement','Garage','Outside','Other'];
+export function roomSuggestions(type){
+ const common=[['General receptacle','General',['duplex'],'wall'],['Lighting control','Lighting',['switch'],'wall'],['Light fixture','Lighting',['light'],'round']];
+ const special={Kitchen:[['Countertop point','Countertop',['duplex'],'wall'],['Countertop + switch','Countertop',['duplex','switch'],'wall'],...['Refrigerator','Dishwasher','Disposal','Microwave'].map(p=>[p+' connection',p,['single'],'wall'])],Bathroom:[['Bathroom receptacle · check GFCI','General',['gfci'],'wall'],['Fan + light controls','Fan',['switch','switch'],'wall'],['Exhaust fan','Fan',['fan'],'round']],Laundry:[['Washer connection','Washer',['single'],'wall'],['Dryer connection · verify configuration','Dryer',['single'],'wall']],Bedroom:[['TV receptacle','General',['duplex'],'wall'],['Smoke / CO point','Smoke / CO',['smoke'],'round']],Outside:[['Outdoor receptacle','General',['duplex'],'wall'],['Exterior light','Lighting',['light'],'round']],Basement:[['Pump connection','Pump',['single'],'wall']]};
+ return [...(special[type]||[]),...common].map(([label,purpose,slots,mount])=>({label,purpose,slots,mount}));
+}
 const clean=v=>String(v??'').trim();
 const num=v=>Number.isFinite(Number(v))&&Number(v)>=0?Number(v):0;
 export const clone=v=>JSON.parse(JSON.stringify(v));
@@ -55,18 +60,20 @@ export function analyze(plan){
     if(!c){issue(`${b.purpose}, position ${index+1}: assign the supplying circuit.`, 'rating',r.name);continue;}
     usedCircuits.add(c.id);
     if(!['single','duplex','gfci'].includes(slot))continue;
+    if(slot==='gfci'&&['gfci','dual'].includes(c.protection))checks.push({text:`${r.name}: GFCI is already recorded at the breaker; confirm whether another GFCI receptacle is intended.`,rule:'gfci'});
     if(gfciNeed&&!['gfci','dual'].includes(c.protection)&&!c.deviceGfci&&slot!=='gfci')issue(`${b.purpose}: GFCI coverage is not recorded; check location, equipment and exceptions.`, 'gfci',r.name);
     if(c.individual==='required'&&(num(c.cords)!==1||slot!=='single'||supplied.get(c.id)!==1))issue(`${c.name}: required individual circuit needs one single receptacle for one supply cord; review multiple-cord cases separately.`, 'ma-single',r.name);
     if(c.individual==='unknown')issue(`${b.purpose}: record whether an individual circuit is required or optional. No appliance model is needed to start.`, 'ma-single',r.name);
     if(slot==='single'&&num(b.amps)<num(c.amps))issue(`${b.purpose}: single receptacle rating is below circuit amperage.`, 'rating',r.name);
     if(num(b.volts)<(num(c.volts)===120?125:num(c.volts)))issue(`${b.purpose}: verify device voltage/configuration against circuit.`, 'rating',r.name);
    }
+   if(b.purpose==='Dryer'&&recepts.length&&(!b.configuration||num(b.amps)!==30||num(b.volts)!==250))issue('Dryer: confirm circuit and a listed receptacle configuration, e.g. the specified 4-wire electric dryer connection. Do not use a generic 125 V single device.', 'rating',r.name);
    if(recepts.length&&(![15,20,30,50].includes(num(b.amps))||![125,250].includes(num(b.volts))))issue(`${b.purpose}: device ampere/voltage specification needs review.`, 'rating',r.name);
    if(!b.reviewed)issue(`${b.purpose}: confirm quantities, listing, supplied accessories and connection details.`, 'cover',r.name);
    if(b.mount==='fourSquare'&&b.material!=='metal')issue('Four-square exposed-work selection requires the specified metal box/cover.','cover',r.name);
    if(b.boxPurchase)add(`box:${b.mount}:${b.material}:${b.slots.length}`,`${b.material==='metal'?'Metal':'Plastic'} ${b.mount==='fourSquare'?'4-inch square':b.mount==='round'?'round ceiling':b.slots.length+'-gang'} box — verify depth, volume and listing`,count,r.name,'Box marked for purchase','cover');
    for(const s of b.slots){if(s==='blank')continue;
-    const spec=['single','duplex','gfci'].includes(s)?`${b.amps}A ${b.volts}V, grounding type, ${b.tr!==false?'TR, ':''}${b.location!=='dry'?'WR, ':''}${plan.color.toLowerCase()}`:plan.color.toLowerCase();
+    const spec=['single','duplex','gfci'].includes(s)?`${b.amps}A ${b.volts}V, ${b.configuration?b.configuration+', ':''}grounding type, ${b.tr!==false?'TR, ':''}${b.location!=='dry'?'WR, ':''}${plan.color.toLowerCase()}`:plan.color.toLowerCase();
     add(`device:${s}:${spec}`,`${DEVICES[s]||s} — ${spec}`,count,r.name,`${b.purpose} device point`,'rating');
    }
    const ceiling=b.slots.some(s=>['fan','light','smoke'].includes(s));
@@ -74,6 +81,8 @@ export function analyze(plan){
    if(!b.plateIncluded&&!ceiling){const openings=b.slots.map(s=>s==='single'?'single round (match device diameter)':s==='duplex'?'duplex':s==='blank'?'blank':'decorator');const kind=b.location==='wet'?'Listed extra-duty weatherproof in-use cover — match box':b.location==='damp'?'Listed weatherproof cover for damp location — match box':b.mount==='fourSquare'?'Metal 4-inch square exposed-work finish cover':`${plan.color} ${b.slots.length}-gang wall plate`;const name=`${kind} — ${openings.sort().join(' + ')}`;
     add('cover:'+name,name,count,r.name,'One cover per complete box layout','cover');
    }
+   if(b.slots.includes('light')&&!b.driverIncluded)add('light:driver','Compatible light driver / power supply — match luminaire specification',count,r.name,'Driver not confirmed included','cover');
+   if(b.slots.includes('smoke')&&!b.alarmIncluded)add('smoke:base','Alarm mounting base / connector harness — match specified alarm system',count,r.name,'Base and connection hardware not confirmed included','cover');
    if(ceiling)checks.push({text:`${r.name}: verify canopy/trim, driver, mounting hardware and alarm compatibility/interconnection; include missing parts as extras.`,rule:'cover'});
    if(b.material==='metal'){
     if(b.bonding==='unknown')issue(`${b.purpose}: choose a verified box bonding method; it applies in every room.`, 'bond',r.name);
