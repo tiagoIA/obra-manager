@@ -138,6 +138,20 @@ export function installGuidedShopping(host){
     const details=el('details',undefined,'gs-details');details.append(el('summary','Item details and notes'));
     field(details,'Material name',item.name,v=>{if(v!==item.name){item.matId=null;item.referenceMaterialId=null;item.referencePhotoUrl=null;item.photoReferenceNote='';}item.name=v;itemName.textContent=v;resetReview();refreshCatalog();});
     field(details,'Unit',item.unit,v=>{item.unit=v;resetReview();refreshCatalog();});field(details,'Notes / specifications',item.obs,v=>{item.obs=v;resetReview();},'textarea');
+    if(!m){
+     const hint=el('p','Use a supplier product image as a visual reference. The buyer still chooses the exact model.','gs-muted');
+     const photoField=field(details,'Reference photo URL',item.referencePhotoUrl||'',v=>{
+      const url=v.trim();let parsed=null;try{parsed=new URL(url);}catch{}
+      photoField.setCustomValidity(url&&(!parsed||parsed.protocol!=='https:'||parsed.username||parsed.password)?'Enter a direct HTTPS image URL.':'');
+      if(!photoField.validity.valid){photoField.reportValidity();return;}
+      item.referencePhotoUrl=url||null;
+      item.referenceMaterialId=null;
+      item.photoReferenceNote=url?'Reference photo — confirm exact model before purchasing.':'';
+      resetReview();
+     },'url');
+     photoField.setAttribute('aria-label','Reference photo URL for '+item.name);
+     details.append(hint);
+    }
     if(m)details.append(btn('Product details',()=>{persist();host.openMaterial(m.id);}));body.append(details);
     if(item.bought)body.append(el('p','Already purchased — purchase status is preserved.','gs-muted'));
     body.append(btn('Remove',()=>{draft.items.splice(index,1);resetReview();renderPicked();refreshCatalog();}));row.append(body);picked.append(row);
